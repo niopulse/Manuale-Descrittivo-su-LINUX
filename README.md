@@ -1,24 +1,33 @@
-# 🐧 Linux Systems & Terminal Operations: Manuale Tecnico Completo
+# 🐧 Linux Systems & Terminal Operations: Dalla Base al Medio Livello
 
-Manuale di riferimento operativo per l'amministrazione di sistema Linux (Ubuntu/Debian), focalizzato sull'uso avanzato del terminale, diagnostica hardware, gestione dei dischi, permessi, flussi di dati e scripting in Bash. Pensato per attività di Help Desk, SysAdmin e supporto tecnico.
-
----
-
-## 📑 Indice
-1. [Navigazione e Struttura del File System](#1-navigazione-e-struttura-del-file-system)
-2. [Gestione dei Processi e Monitoraggio Risorse](#2-gestione-dei-processi-e-monitoraggio-risorse)
-3. [Identificazione Hardware e Periferiche (CLI)](#3-identificazione-hardware-e-periferiche-cli)
-4. [Gestione Dischi, Partizioni e Mount (`lsblk`, `df`)](#4-gestione-dischi-partizioni-e-mount-lsblk-df)
-5. [Gestione dei Dischi Non Allocati e Formattazione](#5-gestione-dei-dischi-non-allocati-e-formattazione)
-6. [Utilizzo di GParted (Interfaccia Grafica)](#6-utilizzo-di-gparted-interfaccia-grafica)
-7. [Scripting in Bash (Fondamenti e Automazione)](#7-scripting-in-bash-fondamenti-e-automazione)
-8. [Permessi del File System, Utenti e Gruppi (`chmod`, `chown`)](#8-permessi-del-file-system-utenti-e-gruppi-chmod-chown)
-9. [Redirezione dell'I/O, Pipe e Manipolazione Testo (`grep`, `sed`, `awk`)](#9-redirezione-delli-o-pipe-e-manipolazione-testo-grep-sed-awk)
-10. [Gestione Pacchetti, Repository e Servizi Systemd (`apt`, `systemctl`)](#10-gestione-pacchetti-repository-e-servizi-systemd-apt-systemctl)
+Manuale di riferimento tecnico e operativo per l'amministrazione dei sistemi Linux (Ubuntu/Debian). Questa guida copre l'intero percorso dai comandi fondamentali fino ai concetti avanzati di gestione delle periferiche, permessi, manipolazione dei flussi di dati, scripting e servizi di sistema.
 
 ---
 
-## 1. Navigazione e Struttura del File System
+## 📑 Indice dei Contenuti
+1. [Introduzione e Filosofia del Terminale](#1-introduzione-e-filosofia-del-terminale)
+2. [Navigazione e Struttura del File System (FHS)](#2-navigazione-e-struttura-del-file-system-fhs)
+3. [Gestione dei File e delle Directory](#3-gestione-dei-file-e-delle-directory)
+4. [Gestione dei Processi e Monitoraggio Risorse](#4-gestione-dei-processi-e-monitoraggio-risorse)
+5. [Identificazione Hardware e Periferiche (CLI)](#5-identificazione-hardware-e-periferiche-cli)
+6. [Gestione Dischi, Partizioni e Mount (`lsblk`, `df`)](#6-gestione-dischi-partizioni-e-mount-lsblk-df)
+7. [Gestione dei Dischi Non Allocati e Formattazione](#7-gestione-dischi-non-allocati-e-formattazione)
+8. [Utilizzo di GParted (Interfaccia Grafica)](#8-utilizzo-di-gparted-interfaccia-grafica)
+9. [Permessi del File System, Utenti e Gruppi (`chmod`, `chown`)](#9-permessi-del-file-system-utenti-e-gruppi-chmod-chown)
+10. [Redirezione dell'I/O, Pipe e Manipolazione Testo (`grep`, `sed`, `awk`)](#10-redirezione-delli-o-pipe-e-manipolazione-testo-grep-sed-awk)
+11. [Gestione Pacchetti, Repository e Servizi Systemd (`apt`, `systemctl`)](#11-gestione-pacchetti-repository-e-servizi-systemd-apt-systemctl)
+12. [Scripting in Bash (Automazione e Logica)](#12-scripting-in-bash-automazione-e-logica)
+
+---
+
+## 1. Introduzione e Filosofia del Terminale
+
+Il terminale Linux (Shell / Bash) è l'interfaccia testuale diretta con il kernel del sistema operativo. A differenza delle interfacce grafiche (GUI), la CLI offre un controllo deterministico, leggero e scriptabile su ogni aspetto della macchina.
+* **Privilegi di Amministratore (`sudo`)**: Molti comandi di configurazione richiedono i poteri dell'utente radice (*root*). Il prefisso `sudo` (SuperUser DO) eleva temporaneamente i permessi per la singola operazione.
+
+---
+
+## 2. Navigazione e Struttura del File System (FHS)
 
 La gerarchia delle directory in Linux segue lo standard FHS (*Filesystem Hierarchy Standard*):
 * `/`: La directory radice (*Root*) che contiene l'intero albero del file system.
@@ -29,21 +38,39 @@ La gerarchia delle directory in Linux segue lo standard FHS (*Filesystem Hierarc
 * `/mnt` o `/media`: Punti di mount temporanei o automatici per dischi secondari, partizioni esterne e chiavette USB.
 * `/dev`: File speciali di dispositivo (*Device Files*) che rappresentano l'hardware di sistema (es. `/dev/sda`, `/dev/null`).
 
+### Comandi di Spostamento
+* `pwd`: Mostra la directory corrente in cui ci si trova.
+* `ls -la`: Elenca tutti i file (inclusi i nascosti che iniziano con `.`) in formato dettagliato.
+* `cd /percorso`: Sposta la directory di lavoro.
+
 ---
 
-## 2. Gestione dei Processi e Monitoraggio Risorse
+## 3. Gestione dei File e delle Directory
+
+* **Creazione e Copia**:
+  * `mkdir -p cartella/sottocartella`: Crea una directory (e i relativi rami mancanti).
+  * `cp file.txt copia.txt`: Copia un file. Per le cartelle usare `cp -r`.
+* **Spostamento e Rinomina**:
+  * `mv vecchio_nome.txt nuovo_nome.txt`: Rinomina o sposta file e cartelle.
+* **Eliminazione**:
+  * `rm file.txt`: Rimuove un file.
+  * `rm -rf cartella/`: Rimuove ricorsivamente e forzatamente una directory intera (*attenzione: operazione irreversibile*).
+
+---
+
+## 4. Gestione dei Processi e Monitoraggio Risorse
 
 * **`top` / `htop`**: Monitoraggio visivo in tempo reale dell'utilizzo di CPU, memoria RAM, spazio di Swap e lista dei processi attivi.
 * **`ps aux`**: Elenco esaustivo di tutti i processi in esecuzione nel sistema (dettagliando PID, %CPU, %MEM e comando di avvio).
 * **`kill <PID>` / `killall <nome>`**: Invio di segnali di terminazione ai processi:
   * `kill -15 <PID>` (SIGTERM): Chiusura controllata ed elegante.
-  * `kill -9 <PID>` (SIGKILL): Chiusura forzata e immediata del processo.
+  * `kill -9 <PID>` (SIGKILL): Chiusura forzata e immediata del processo bloccato.
 * **`df -h`**: Visualizzazione dello spazio disponibile e occupato sui file system montati (in formato `human-readable` GB/MB).
 * **`free -h`**: Controllo istantaneo dello stato di occupazione della RAM e della partizione/file di Swap.
 
 ---
 
-## 3. Identificazione Hardware e Periferiche (CLI)
+## 5. Identificazione Hardware e Periferiche (CLI)
 
 Comandi rapidi da terminale per identificare e diagnosticare l'hardware collegato:
 * **`lsusb`**: Elenca le periferiche collegate alle porte USB (chiavette, mouse, tastiere, webcam). Con `lsusb -t` mostra la struttura ad albero gerarchica dei bus USB e le relative velocità.
@@ -53,7 +80,7 @@ Comandi rapidi da terminale per identificare e diagnosticare l'hardware collegat
 
 ---
 
-## 4. Gestione Dischi, Partizioni e Mount (`lsblk`, `df`)
+## 6. Gestione Dischi, Partizioni e Mount (`lsblk`, `df`)
 
 * **Analisi dei blocchi**: Tramite `lsblk` è possibile distinguere i dischi fisici principali (es. `sda` con partizione di boot `/boot/efi` e partizione root `/`) dalle unità secondarie o esterne (`sdb`, `sdc`).
 * **Montaggio Manuale (`mount` / `umount`)**:
@@ -63,7 +90,7 @@ Comandi rapidi da terminale per identificare e diagnosticare l'hardware collegat
 
 ---
 
-## 5. Gestione dei Dischi Non Allocati e Formattazione
+## 7. Gestione dei Dischi Non Allocati e Formattazione
 
 Quando un disco o una chiavetta USB (es. `/dev/sdc`) presenta spazio **"non allocato"**, significa che manca di una tabella delle partizioni o di un file system attivo.
 
