@@ -22,7 +22,7 @@ Manuale di riferimento tecnico e operativo completo per l'amministrazione dei si
 
 ## 1. Introduzione e Filosofia del Terminale
 
-Il terminale Linux (Shell / Bash) è l'interfaccia testuale diretta con il kernel del sistema operativo. A differenza delle interfacce grafiche (GUI), la CLI offre un controllo deterministico, leggero e scriptabile su ogni aspetto della macchina.
+Il terminale è la finestra testuale in cui lavora la shell (di solito Bash): è la shell a interpretare i comandi e a chiedere al kernel di eseguirli. A differenza delle interfacce grafiche (GUI), la CLI offre un controllo deterministico, leggero e scriptabile su ogni aspetto della macchina.
 
 * **Privilegi di Amministratore (`sudo`)**: Molti comandi di configurazione e gestione hardware richiedono i poteri dell'utente radice (*root*). Il prefisso `sudo` (SuperUser DO) eleva temporaneamente i permessi per la singola operazione.
 * **Autocompletamento e Cronologia**: Utilizza il tasto `Tab` per completare automaticamente percorsi e comandi, e le frecce `Su`/`Giù` per scorrere i comandi precedenti.
@@ -35,9 +35,9 @@ La gerarchia delle directory in Linux segue lo standard FHS (*Filesystem Hierarc
 
 * `/`: La directory radice (*Root*) che contiene l'intero albero del file system.
 * `/boot`: File necessari per l'avvio del sistema, inclusi il kernel Linux e la partizione EFI (`/boot/efi`).
-* `/home`: Contiene le cartelle personali degli utenti di sistema (es. `/home/antonio`).
+* `/home`: Contiene le cartelle personali degli utenti normali (es. `/home/antonio`). Gli utenti di sistema di solito non hanno una home qui.
 * `/etc`: File di configurazione di sistema globali e degli applicativi installati.
-* `/var`: File di dati variabili, inclusi i log di sistema (`/var/log`), le code di stampa e i database temporanei.
+* `/var`: File di dati variabili, inclusi i log di sistema (`/var/log`), le code di stampa (`/var/spool`) e la cache dei pacchetti (`/var/cache`).
 * `/mnt` o `/media`: Punti di mount temporanei o automatici per dischi secondari, partizioni esterne e chiavette USB.
 * `/dev`: File speciali di dispositivo (*Device Files*) che rappresentano l'hardware di sistema (es. `/dev/sda`, `/dev/null`).
 
@@ -101,6 +101,8 @@ Comandi rapidi da terminale per identificare, diagnosticare e verificare l'hardw
 
 Quando un disco o una chiavetta USB (es. `/dev/sdc`) presenta spazio **"non allocato"**, significa che non possiede una tabella delle partizioni attiva o che la memoria non è formattata con un file system leggibile.
 
+> ⚠️ **Attenzione:** partizionare e formattare cancella i dati presenti. Prima di iniziare verifica con `lsblk` di aver individuato il disco giusto e smonta le sue partizioni con `umount` se sono montate.
+
 ### Procedura Completa da Terminale (CLI)
 
 1. **Inizializzare la tabella delle partizioni (GPT)**:
@@ -119,7 +121,7 @@ Quando un disco o una chiavetta USB (es. `/dev/sdc`) presenta spazio **"non allo
      ```bash
      sudo mkfs.ext4 /dev/sdX1
      ```
-   * Per compatibilità universale con Windows e macOS (`exFAT` o `NTFS`):
+   * Per compatibilità universale con Windows e macOS (`exFAT`, richiede il pacchetto `exfatprogs`):
      ```bash
      sudo mkfs.exfat /dev/sdX1
      ```
@@ -165,7 +167,7 @@ Visualizzando un file con `ls -l` compare una stringa di 10 caratteri (es. `-rwx
   * `chmod 644 dati.txt` -> Proprietario: `rw-` (6), Gruppo: `r--` (4), Altri: `r--` (4).
   * `chmod 700 privato.sh` -> Accesso completo ed esclusivo solo al proprietario.
 * **Sintassi Simbolica**:
-  * `chmod +x script.sh`: Aggiunge il permesso di esecuzione a chiunque.
+  * `chmod +x script.sh`: Aggiunge il permesso di esecuzione (a proprietario, gruppo e altri, salvo i bit bloccati dalla `umask`). Per darlo solo a te: `chmod u+x script.sh`.
   * `chmod u+w,g-w documento.txt`: Aggiunge la scrittura al proprietario e la rimuove al gruppo.
 
 ### Modifica del Proprietario e del Gruppo (`chown`)
@@ -205,7 +207,7 @@ ps aux | grep steam
 ### Strumenti Nativi per la Manipolazione di Testo
 * **`grep` (Ricerca di Stringhe)**:
   * Ricerca ignorando maiuscole/minuscole: `grep -i "error" /var/log/syslog`
-  * Contare il numero di righe corrispondenti: `grep -c "FAILED" /var/log/auth.log`
+  * Contare il numero di righe corrispondenti (righe, non occorrenze): `grep -c "FAILED" /var/log/auth.log`
 * **`awk` (Estrazione e Selezione Colonne)**:
   * Estrae e stampa solo colonne specifiche dell'output (es. 1ª e 4ª colonna di `lsblk`):
     ```bash
@@ -229,7 +231,7 @@ Sui sistemi Ubuntu/Debian, l'Advanced Package Tool (`apt`) gestisce l'installazi
 * Installare un nuovo programma: `sudo apt install nome_pacchetto -y`
 * Rimuovere un programma (mantenendo i file di configurazione): `sudo apt remove nome_pacchetto`
 * Rimuovere un programma cancellando anche tutte le sue configurazioni: `sudo apt purge nome_pacchetto`
-* Rimuovere automaticamente dipendenze e pacchetti obsoleti inutilizzati: `sudo apt autoremove && sudo apt clean`
+* Rimuovere le dipendenze rimaste orfane: `sudo apt autoremove`. Per svuotare anche la cache dei pacchetti scaricati: `sudo apt clean`
 
 ### Gestione dei Servizi di Sistema (`systemctl`)
 **Systemd** è il gestore di sistema ed è responsabile dell'avvio e del controllo dei demoni/servizi in background.
@@ -246,7 +248,7 @@ Sui sistemi Ubuntu/Debian, l'Advanced Package Tool (`apt`) gestisce l'installazi
   sudo systemctl restart nome_servizio
   ```
 * **Gestire l'avvio automatico al boot del computer**:
-  * Abilitare all'avvio: `sudo systemctl enable nome_servizio`
+  * Abilitare all'avvio: `sudo systemctl enable nome_servizio` (con `--now` lo avvia anche subito)
   * Disabilitare all'avvio: `sudo systemctl disable nome_servizio`
 
 ---
@@ -278,7 +280,7 @@ echo "[+] Privilegi di amministratore confermati."
 echo "----------------------------------------------"
 
 # 2. Input utente e variabili
-read -p "Inserisci il prefisso per i file di log da analizzare: " prefix
+read -r -p "Inserisci il prefisso per i file di log da analizzare: " prefix
 
 # 3. Ciclo for di elaborazione
 echo "Fase di controllo nella cartella corrente..."
@@ -295,3 +297,20 @@ done
 echo "----------------------------------------------"
 echo "[OK] Analisi completata con successo."
 ```
+
+---
+
+## 13. Ripasso Rapido: Log, Rete ed Errori da Evitare
+
+Comandi che tornano sempre nel lavoro quotidiano e ai colloqui:
+
+* **Log di sistema**: `journalctl -xe` (ultimi eventi con dettagli), `journalctl -u ssh -f` (log di un servizio in tempo reale), `journalctl -b` (log dell'avvio corrente).
+* **Rete**: `ip a` (indirizzi delle interfacce), `ip route` (gateway), `ss -tulpn` (porte in ascolto e processi), `ping -c 4 8.8.8.8` (connettività), `dig nome.dominio` (risoluzione DNS).
+* **Spazio e file grandi**: `df -h` per i file system, `du -sh cartella/` per il peso di una cartella, `find /percorso -type f -size +100M` per trovare i file grossi.
+* **Accesso remoto**: `ssh utente@host` per collegarsi, `scp file utente@host:/percorso/` per copiare file in sicurezza.
+
+Errori comuni da non fare:
+* Dare `chmod 777` a tutto "per farlo funzionare": apri il file a chiunque. Meglio capire quale permesso manca davvero.
+* Usare `kill -9` come prima mossa: prova prima `kill <PID>` (SIGTERM) e lascia al processo il tempo di chiudersi bene.
+* Lanciare `rm -rf` senza ricontrollare il percorso: non c'è cestino, la cancellazione è definitiva.
+* Modificare file di configurazione senza una copia di backup (`cp file.conf file.conf.bak`).
